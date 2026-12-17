@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIST 100 trend kırılmaları</title>
+<meta name="claude:search" content="BIST 100 hisselerinin son beş yıllık haftalık fiyatına tek kırılmalı trend oturtan etkileşimli grafik sayfası. Hisse seçilir ya da rastgele butonuna basılır; grafik kırılma tarihini, önceki ve sonraki trend çizgisini gösterir. Altta Perron Model A, B ve C'yi karşılaştıran bir şema var. Perron tipi yapısal kırılma, teknik analiz ve hisse tarayıcısı benzeri bir araç.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#eef0f3);--mut:light-dark(#5b6170,#9aa3b2);--line:light-dark(#e4e6ea,#262c36);--red:#e6261f;--blue:#0a5cff;--amb:#ffb400;--grn:#00a05a;--panel:light-dark(#f4f5f7,#161b23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:0 20px 48px}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{border-top:10px solid var(--red);margin-bottom:22px}
+.top .in{max-width:1240px;margin:0 auto;padding:26px 20px 0}
+h1{font-size:clamp(32px,5vw,50px)}
+.lead{color:var(--mut);max-width:68ch;margin:10px 0 0}
+</style>
+<header class="top"><div class="in">
+<h1>BIST 100'de trend kırılmaları</h1>
+<p class="lead">Son beş yılın haftalık kapanışlarına tek kırılmalı bir trend oturtuldu. Bir hisse seç ya da rastgele birini getir; grafik trendin nerede kırıldığını ve öncesiyle sonrasını gösteriyor.</p>
+</div></header>
+
+<main>
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.ctl input{width:170px;height:46px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);text-transform:uppercase}
+.rnd{height:46px;padding:0 22px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:800;cursor:pointer}
+.rnd:hover{filter:brightness(1.08)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{min-height:40px;padding:0 14px;border:2px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip b{font-weight:800;margin-inline-start:4px}
+</style>
+<div class="ctl">
+<input id="q" list="tick" placeholder="Hisse kodu" aria-label="Hisse kodu" autocomplete="off">
+<datalist id="tick"></datalist>
+<button class="rnd" id="rnd" type="button">Rastgele</button>
+<span id="msg" style="color:var(--mut)">Veri yükleniyor…</span>
+</div>
+<div class="chips" id="chips" role="group" aria-label="Rastgele seçimin süzgeci"></div>
+
+<style>
+.card{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start}
+@media(max-width:820px){.card{grid-template-columns:minmax(0,1fr)}}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:6px}
+.head h2{font-size:clamp(32px,4.5vw,46px)}
+.tag{font-weight:800;padding:3px 10px;border-radius:6px;color:#fff;font-size:14px}
+#chart{width:100%;height:clamp(300px,48vh,460px);display:block}
+#chart text{font:12px Figtree,sans-serif;fill:var(--mut)}
+.side{display:grid;gap:12px}
+.st{background:var(--panel);border-radius:12px;padding:14px 16px}
+.st span{display:block;font-size:13px;color:var(--mut)}
+.st strong{font-size:28px;font-weight:800;line-height:1.1}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:6px}
+.leg i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-inline-end:6px}
+</style>
+<section class="card">
+<div>
+<div class="head"><h2 id="name">—</h2><span class="tag" id="kind"></span></div>
+<svg id="chart" role="img" aria-label="Fiyat ve kırıklı trend grafiği"></svg>
+<div class="leg"><span><i style="background:var(--mut)"></i>Haftalık kapanış (TL, log ölçek)</span><span><i style="background:var(--blue)"></i>Kırılma öncesi trend</span><span><i id="li2" style="background:var(--red)"></i>Kırılma sonrası trend</span><span><i style="background:var(--amb)"></i>Kırılma haftası</span></div>
+</div>
+<div class="side">
+<div class="st"><span>Kırılma tarihi</span><strong id="sd">—</strong></div>
+<div class="st"><span>Önceki trend (yıllık)</span><strong id="s1">—</strong></div>
+<div class="st"><span>Sonraki trend (yıllık)</span><strong id="s2">—</strong></div>
+<div class="st"><span>Kırılmada düzey sıçraması</span><strong id="sj">—</strong></div>
+<div class="st"><span>Kırılma gücü (F, tek trende karşı)</span><strong id="sf">—</strong></div>
+</div>
+</section>
+
+<style>
+.meth{margin-top:36px;border-top:2px solid var(--line);padding-top:20px;max-width:78ch}
+.meth h3{font-size:22px;margin:0 0 8px;font-weight:800}
+.meth p{margin:0 0 10px}
+.meth small{color:var(--mut)}
+</style>
+<section class="meth">
+<h3>Kırılma nasıl bulundu</h3>
+<style>
+.abc{margin:6px 0 18px}
+.abc svg{width:100%;height:auto;display:block}
+.abc text{font:13px Figtree,sans-serif;fill:var(--mut)}
+.abc .h{font-weight:800;font-size:15px;fill:var(--ink)}
+.abc .n{fill:var(--ink)}
+.abc figcaption{font-size:14px;color:var(--mut);margin-top:4px}
+</style>
+<figure class="abc">
+<svg viewBox="0 0 680 300" role="img" aria-labelledby="abct"><title id="abct">Perron Model A, B ve C: A'da kırılmada yalnızca düzey sıçrar, B'de yalnızca eğim değişir, C'de ikisi birden olur</title>
+<g fill="none" stroke-linecap="round">
+<g stroke="var(--line)" stroke-width="1"><path d="M40 40V190H230M245 40V190H435M450 40V190H640"/></g>
+<g stroke="var(--amb)" stroke-width="2" stroke-dasharray="4 4"><path d="M135 40V190M340 40V190M545 40V190"/></g>
+<g stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 5"><path d="M135 130L225 92M340 130L430 92M545 130L635 92"/></g>
+<g stroke="var(--blue)" stroke-width="4"><path d="M45 168L135 130M250 168L340 130M455 168L545 130"/></g>
+<g stroke="var(--red)" stroke-width="4"><path d="M135 90L225 52M340 130L430 52M545 80L635 120"/></g>
+</g>
+<text class="h" x="135" y="26" text-anchor="middle">Model A</text>
+<text class="h" x="340" y="26" text-anchor="middle">Model B</text>
+<text class="h" x="545" y="26" text-anchor="middle">Model C</text>
+<text x="135" y="207" text-anchor="middle">TB</text><text x="340" y="207" text-anchor="middle">TB</text><text x="545" y="207" text-anchor="middle">TB</text>
+<text class="n" x="135" y="234" text-anchor="middle">Düzey sıçrar</text><text x="135" y="254" text-anchor="middle">a + b·t + c·DU</text>
+<text class="n" x="340" y="234" text-anchor="middle">Eğim değişir</text><text x="340" y="254" text-anchor="middle">a + b·t + d·DT</text>
+<text class="n" x="545" y="234" text-anchor="middle">İkisi birden</text><text x="545" y="254" text-anchor="middle">a + b·t + c·DU + d·DT</text>
+<path d="M60 286H88" stroke="var(--blue)" stroke-width="4"/><text x="96" y="290">Kırılma öncesi</text>
+<path d="M250 286H278" stroke="var(--red)" stroke-width="4"/><text x="286" y="290">Kırılma sonrası</text>
+<path d="M440 286H468" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 5"/><text x="476" y="290">Eski trendin devamı</text>
+</svg>
+<figcaption>Kırılmada basamak varsa A, dirsek varsa B, basamaklı dirsek varsa C. Bu sayfa her hisseye C'yi oturtuyor: C, A ile B'yi kapsadığı için kırılma yalnızca düzeyde ya da yalnızca eğimdeyse ilgili katsayı sıfıra yakın çıkar.</figcaption>
+</figure>
+<p>Her hissenin haftalık kapanışının logaritmasına Perron'un Model C'si oturtuldu: y = a + b·t + c·DU + d·DT. DU kırılmadan sonra 1, DT kırılmadan sonra 1, 2, 3… diye artıyor. Kırılma haftası, serinin baştan ve sondan %15'i dışarıda bırakılarak, hata kareleri toplamını en küçük yapan hafta olarak seçildi.</p>
+<p>Yıllık trend, haftalık eğimin 52 haftaya bileşik çevrilmiş hâli. "Kırılma gücü" iki kukla eklendiğinde uyumun ne kadar arttığını ölçen F değeri; hatalar otokorelasyonlu olduğu için anlamlılık testi olarak değil, sıralama ölçüsü olarak okunmalı.</p>
+<p>Fiyatlar nominal TL. Yüksek enflasyon döneminde neredeyse bütün hisseler 2023'e kadar hızla yükseldiği için en sık sonuç "yavaşlama" ya da "yükselişten düşüşe".</p>
+<p><small id="foot">Kaynak: Yahoo Finance, haftalık kapanış. Bedelsiz bölünmeler, BIST'in %10 günlük taban sınırını aşan tek günlük düşüşlerden yakalanıp düzeltildi. Liste 2026 sonu BIST 100'üne yakın bir sepet; birkaç kod Yahoo'da bulunamadığı için dışarıda kaldı. Yatırım tavsiyesi değildir.</small></p>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const KINDS=[["Tümü",null],["Yükselişten düşüşe","var(--red)"],["Düşüşten yükselişe","var(--grn)"],["Trend yavaşladı","#8a6d00"],["Trend hızlandı","var(--blue)"],["Düşüş sertleşti","#7a1410"],["Düşüş yavaşladı","var(--grn)"]];
+const col=k=>(KINDS.find(x=>x[0]===k)||[,"var(--mut)"])[1];
+let D=null,filt="Tümü",cur=null;
+const fmtD=s=>{const[y,m,d]=s.split("-");return `${+d} ${["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][m-1]} ${y}`};
+const pct=v=>(v>0?"+":"")+v.toLocaleString("tr-TR",{maximumFractionDigits:0})+"%";
+
+function chips(){
+  const n=k=>k==="Tümü"?D.s.length:D.s.filter(s=>s.k===k).length;
+  $("chips").innerHTML=KINDS.filter(([k])=>n(k)>0).map(([k])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===filt}">${k}<b>${n(k)}</b></button>`).join("");
+}
+function pool(){return D.s.filter(s=>s.t!=="XU100"&&(filt==="Tümü"||s.k===filt))}
+
+function show(t){
+  const s=D.s.find(x=>x.t===t);if(!s)return false;cur=s;
+  $("name").textContent=s.t==="XU100"?"BIST 100 endeksi":s.t;
+  const k=$("kind");k.textContent=s.k;k.style.background=col(s.k);
+  $("sd").textContent=fmtD(D.dates[s.tb]);
+  $("s1").textContent=pct(s.a1);$("s1").style.color=s.a1<0?"var(--red)":"var(--grn)";
+  $("s2").textContent=pct(s.a2);$("s2").style.color=s.a2<0?"var(--red)":"var(--grn)";
+  $("sj").textContent=pct(s.j);
+  $("sf").textContent=s.F.toLocaleString("tr-TR");
+  $("li2").style.background=s.a2<0?"var(--red)":"var(--grn)";
+  $("q").value=s.t;
+  if(location.hash!=="#"+s.t)history.replaceState(null,"","#"+s.t);
+  draw();return true;
+}
+
+function draw(){
+  const svg=$("chart");if(!cur)return;
+  const W=svg.clientWidth,H=svg.clientHeight,L=52,R=12,T=12,B=28,s=cur,n=s.p.length;
+  const all=s.p.concat(s.f),lo=Math.log(Math.min(...all)),hi=Math.log(Math.max(...all));
+  const x=i=>L+(i/(n-1))*(W-L-R),y=v=>T+(1-(Math.log(v)-lo)/(hi-lo||1))*(H-T-B);
+  const path=(a,i0,i1)=>a.slice(i0,i1).map((v,j)=>(j?"L":"M")+x(i0+j).toFixed(1)+" "+y(v).toFixed(1)).join("");
+  const tb=s.tb-s.o,c2=s.a2<0?"var(--red)":"var(--grn)";
+  // y ticks: nice values on log scale
+  const ticks=[];const e0=Math.floor(lo/Math.LN10),e1=Math.ceil(hi/Math.LN10);
+  for(let e=e0;e<=e1;e++)for(const m of[1,2,5]){const v=m*10**e;if(Math.log(v)>=lo&&Math.log(v)<=hi)ticks.push(v)}
+  let g=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toLocaleString("tr-TR")}</text>`).join("");
+  // x ticks: Jan of each year
+  D.dates.forEach((d,i)=>{const j=i-s.o;if(j>0&&j<n&&d.slice(5,7)==="01"&&D.dates[i-1].slice(5,7)!=="01")g+=`<line x1="${x(j)}" x2="${x(j)}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x(j)}" y="${H-8}" text-anchor="middle">${d.slice(0,4)}</text>`});
+  g+=`<line x1="${x(tb)}" x2="${x(tb)}" y1="${T}" y2="${H-B}" stroke="var(--amb)" stroke-width="3"/>`;
+  g+=`<path d="${path(s.p,0,n)}" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-linejoin="round"/>`;
+  g+=`<path d="${path(s.f,0,tb+1)}" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/>`;
+  g+=`<path d="${path(s.f,tb+1,n)}" fill="none" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>`;
+  const lx=Math.min(x(tb)+6,W-R-110);
+  g+=`<text x="${lx}" y="${T+14}" style="fill:var(--ink);font-weight:800">${fmtD(D.dates[s.tb])}</text>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe($("chart"));
+
+function random(){const p=pool();if(!p.length)return;let s;do s=p[Math.floor(Math.random()*p.length)];while(p.length>1&&s===cur);show(s.t)}
+
+$("rnd").addEventListener("click",()=>D&&random());
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;filt=b.dataset.k;chips();random()});
+$("q").addEventListener("change",e=>{const t=e.target.value.trim().toLocaleUpperCase("tr-TR").replace(/İ/g,"I");if(D&&!show(t))$("msg").textContent=t+" listede yok"});
+addEventListener("hashchange",()=>D&&show(decodeURIComponent(location.hash.slice(1))));
+
+(async()=>{
+  try{
+    const r=await fetch("data.json");const rd=r.body.getReader();let got=0,parts=[];
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$("msg").textContent=`Veri yükleniyor… ${(got/1024).toFixed(0)} KB`}
+    D=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+    D.s.sort((a,b)=>a.t.localeCompare(b.t));
+    $("tick").innerHTML=D.s.map(s=>`<option value="${s.t}">`).join("");
+    $("msg").textContent=`${D.s.length-1} hisse · ${fmtD(D.dates[0])} – ${fmtD(D.dates[D.dates.length-1])}`;
+    chips();
+    const h=decodeURIComponent(location.hash.slice(1));
+    if(!(h&&show(h)))random();
+  }catch(e){$("msg").textContent="Veri yüklenemedi."}
+})();
+}
+</script>
+</body>
+</html>
