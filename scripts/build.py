@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CPI_CSV = ROOT / "data" / "tufe_aylik.csv"
 EVDS_BASE = "https://evds3.tcmb.gov.tr/igmevdsms-dis/"
 EVDS_HOST = "evds3.tcmb.gov.tr"
-EVDS_DEFAULT_SERIES = "TP.FG.J0"   # TÜFE genel endeksi; değişirse EVDS_TUFE_SERIES ile verin
+EVDS_DEFAULT_SERIES = "TP.GENENDEKS.T1"   # TÜFE genel (2003=100, aylık); değişirse EVDS_TUFE_SERIES ile verin
 CPI_URL = ("https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB%20EN/Main%20Menu/"
            "Statistics/Inflation%20Data")
 TICKERS = """AEFES AGHOL AKBNK AKSA AKSEN ALARK ALFAS ALTNY ANSGR ARCLK ASELS ASTOR BERA BIMAS
@@ -110,8 +110,14 @@ def update_cpi():
             # örtüşen aylarda EVDS ile dosya uyuşmalı; uyuşmuyorsa seri yanlış demektir
             both = old.merge(ev, on="ay", suffixes=("", "_e"))
             if len(both) and (both["aylik_degisim_yuzde"] - both["aylik_degisim_yuzde_e"]).abs().max() < 0.05:
-                return merge_new(old, ev, f"EVDS {series}")
-            print(f"EVDS {series} mevcut dosyayla uyuşmadı; seri kodunu kontrol edin")
+                if ev["ay"].max() < old["ay"].max():
+                    # seri kesilmiş olabilir (ör. yeni baz yılına geçiş): EVDS'ye güvenme
+                    print(f"EVDS {series} {ev['ay'].max()} ayında bitiyor, dosya {old['ay'].max()}'e kadar; "
+                          "seri durmuş olabilir, TCMB tablosu deneniyor")
+                else:
+                    return merge_new(old, ev, f"EVDS {series}")
+            else:
+                print(f"EVDS {series} mevcut dosyayla uyuşmadı; seri kodunu kontrol edin")
         else:
             print(f"EVDS'den {series} alınamadı; TCMB tablosu deneniyor")
     try:

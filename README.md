@@ -30,7 +30,7 @@ Veri: Yahoo Finance; TÜFE: TÜİK (TCMB aracılığıyla). Eğitim amaçlıdır
 GitHub Actions için anahtar: Settings → Secrets and variables → Actions →
 **New repository secret**, ad `EVDS_API_KEY`. Anahtar koda ya da loglara yazılmaz.
 
-Seri kodu varsayılan olarak `TP.FG.J0`. EVDS'de TÜFE genel endeksinin kodu farklıysa
+Seri kodu varsayılan olarak `TP.GENENDEKS.T1` (TÜFE genel, 2003=100, aylık). EVDS'de TÜFE genel endeksinin kodu farklıysa
 aynı ekranın **Variables** sekmesinde `EVDS_TUFE_SERIES` değişkeni olarak verin.
 
 Yerelde: `EVDS_API_KEY` ortam değişkenini tanımlayıp `python scripts/build.py`.
