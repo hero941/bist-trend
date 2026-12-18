@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BIST 100 trend kırılmaları</title>
-<meta name="claude:search" content="BIST 100 hisselerinin son beş yıllık haftalık fiyatına tek kırılmalı trend oturtan etkileşimli grafik sayfası. Hisse seçilir ya da rastgele butonuna basılır; grafik kırılma tarihini, önceki ve sonraki trend çizgisini gösterir. Altta Perron Model A, B ve C'yi karşılaştıran bir şema var. Perron tipi yapısal kırılma, teknik analiz ve hisse tarayıcısı benzeri bir araç.">
+<meta name="claude:search" content="BIST 100 hisselerinin son beş yıllık haftalık fiyatına tek kırılmalı trend oturtan etkileşimli grafik sayfası. Hisse seçilir ya da rastgele butonuna basılır, nominal ile enflasyondan arındırılmış reel fiyat arasında geçilir; grafik kırılma tarihini, önceki ve sonraki trend çizgisini gösterir. Altta Perron Model A, B ve C'yi karşılaştıran bir şema var. Perron tipi yapısal kırılma, teknik analiz ve hisse tarayıcısı benzeri bir araç.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,7 @@ h1{font-size:clamp(32px,5vw,50px)}
 </style>
 <header class="top"><div class="in">
 <h1>BIST 100'de trend kırılmaları</h1>
-<p class="lead">Son beş yılın haftalık kapanışlarına tek kırılmalı bir trend oturtuldu. Bir hisse seç ya da rastgele birini getir; grafik trendin nerede kırıldığını ve öncesiyle sonrasını gösteriyor.</p>
+<p class="lead">Son beş yılın haftalık kapanışlarına tek kırılmalı bir trend oturtuldu, hem nominal hem de enflasyondan arındırılmış reel fiyatlarla. Bir hisse seç ya da rastgele birini getir; grafik trendin nerede kırıldığını ve öncesiyle sonrasını gösteriyor.</p>
 </div></header>
 
 <main>
@@ -37,6 +37,9 @@ h1{font-size:clamp(32px,5vw,50px)}
 .ctl input{width:170px;height:46px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);text-transform:uppercase}
 .rnd{height:46px;padding:0 22px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:800;cursor:pointer}
 .rnd:hover{filter:brightness(1.08)}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{height:42px;padding:0 16px;border:0;background:var(--bg);cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .chip{min-height:40px;padding:0 14px;border:2px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -46,6 +49,7 @@ h1{font-size:clamp(32px,5vw,50px)}
 <input id="q" list="tick" placeholder="Hisse kodu" aria-label="Hisse kodu" autocomplete="off">
 <datalist id="tick"></datalist>
 <button class="rnd" id="rnd" type="button">Rastgele</button>
+<div class="seg" role="group" aria-label="Fiyat ölçüsü"><button type="button" id="mn" aria-pressed="true">Nominal</button><button type="button" id="mr" aria-pressed="false">Reel (TÜFE)</button></div>
 <span id="msg" style="color:var(--mut)">Veri yükleniyor…</span>
 </div>
 <div class="chips" id="chips" role="group" aria-label="Rastgele seçimin süzgeci"></div>
@@ -62,6 +66,7 @@ h1{font-size:clamp(32px,5vw,50px)}
 .st{background:var(--panel);border-radius:12px;padding:14px 16px}
 .st span{display:block;font-size:13px;color:var(--mut)}
 .st strong{font-size:28px;font-weight:800;line-height:1.1}
+.st small{display:block;font-size:13px;color:var(--mut);margin-top:4px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:6px}
 .leg i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-inline-end:6px}
 </style>
@@ -69,10 +74,10 @@ h1{font-size:clamp(32px,5vw,50px)}
 <div>
 <div class="head"><h2 id="name">—</h2><span class="tag" id="kind"></span></div>
 <svg id="chart" role="img" aria-label="Fiyat ve kırıklı trend grafiği"></svg>
-<div class="leg"><span><i style="background:var(--mut)"></i>Haftalık kapanış (TL, log ölçek)</span><span><i style="background:var(--blue)"></i>Kırılma öncesi trend</span><span><i id="li2" style="background:var(--red)"></i>Kırılma sonrası trend</span><span><i style="background:var(--amb)"></i>Kırılma haftası</span></div>
+<div class="leg"><span><i style="background:var(--mut)"></i><b id="lp" style="font-weight:400">Haftalık kapanış (TL, log ölçek)</b></span><span><i style="background:var(--blue)"></i>Kırılma öncesi trend</span><span><i id="li2" style="background:var(--red)"></i>Kırılma sonrası trend</span><span><i style="background:var(--amb)"></i>Kırılma haftası</span></div>
 </div>
 <div class="side">
-<div class="st"><span>Kırılma tarihi</span><strong id="sd">—</strong></div>
+<div class="st"><span>Kırılma tarihi</span><strong id="sd">—</strong><small id="so"></small></div>
 <div class="st"><span>Önceki trend (yıllık)</span><strong id="s1">—</strong></div>
 <div class="st"><span>Sonraki trend (yıllık)</span><strong id="s2">—</strong></div>
 <div class="st"><span>Kırılmada düzey sıçraması</span><strong id="sj">—</strong></div>
@@ -120,8 +125,11 @@ h1{font-size:clamp(32px,5vw,50px)}
 </figure>
 <p>Her hissenin haftalık kapanışının logaritmasına Perron'un Model C'si oturtuldu: y = a + b·t + c·DU + d·DT. DU kırılmadan sonra 1, DT kırılmadan sonra 1, 2, 3… diye artıyor. Kırılma haftası, serinin baştan ve sondan %15'i dışarıda bırakılarak, hata kareleri toplamını en küçük yapan hafta olarak seçildi.</p>
 <p>Yıllık trend, haftalık eğimin 52 haftaya bileşik çevrilmiş hâli. "Kırılma gücü" iki kukla eklendiğinde uyumun ne kadar arttığını ölçen F değeri; hatalar otokorelasyonlu olduğu için anlamlılık testi olarak değil, sıralama ölçüsü olarak okunmalı.</p>
-<p>Fiyatlar nominal TL. Yüksek enflasyon döneminde neredeyse bütün hisseler 2023'e kadar hızla yükseldiği için en sık sonuç "yavaşlama" ya da "yükselişten düşüşe".</p>
-<p><small id="foot">Kaynak: Yahoo Finance, haftalık kapanış. Bedelsiz bölünmeler, BIST'in %10 günlük taban sınırını aşan tek günlük düşüşlerden yakalanıp düzeltildi. Liste 2026 sonu BIST 100'üne yakın bir sepet; birkaç kod Yahoo'da bulunamadığı için dışarıda kaldı. Yatırım tavsiyesi değildir.</small></p>
+<h3 style="margin-top:22px">Nominal ve reel fiyat</h3>
+<p>Nominal fiyat ekranda görülen TL fiyatıdır. Log ölçekte reel fiyat, nominal fiyattan TÜFE'nin çıkarılmasıyla elde edilir: ln(reel) = ln(nominal) − ln(TÜFE). Nominal trendin eğimi bu yüzden hissenin kendi performansıyla enflasyonu birlikte taşır; yıllık %40 nominal artış, enflasyon %60 iken satın alma gücü kaybıdır.</p>
+<p>Reel fiyatlar <span id="rb">son haftanın</span> TL'siyle gösteriliyor: son haftada iki seri çakışıyor, geriye gidildikçe reel fiyat nominalin üzerine çıkıyor. Enflasyon dönem boyunca sabit kalmadığı için, yani TÜFE'nin kendisi de kırıklı bir trend izlediği için, iki ölçüde bulunan kırılma tarihleri farklı olabiliyor. Nominal seride görülen bir kırılma, hissenin değil enflasyon rejiminin değişimini yansıtıyor olabilir.</p>
+<p>TÜFE, TCMB'nin yayımladığı TÜİK aylık değişimlerinden zincirleme bir endekse çevrildi. Her ayın değeri ayın ortasına yerleştirildi, haftalar arasına log-doğrusal enterpolasyonla dağıtıldı. Son yayımlanan aydan (<span id="cpim">—</span>) sonraki haftalar o ayın aylık hızıyla uzatıldı ve yeni ay yayımlandığında düzeliyor.</p>
+<p><small id="foot">Kaynak: Yahoo Finance, haftalık kapanış. Bedelsiz bölünmeler, BIST'in %10 günlük taban sınırını aşan tek günlük düşüşlerden yakalanıp düzeltildi. TÜFE: TÜİK, TCMB aracılığıyla. Liste 2026 sonu BIST 100'üne yakın bir sepet; birkaç kod Yahoo'da bulunamadığı için dışarıda kaldı. Yatırım tavsiyesi değildir.</small></p>
 </section>
 </main>
 
@@ -130,35 +138,42 @@ h1{font-size:clamp(32px,5vw,50px)}
 const $=i=>document.getElementById(i);
 const KINDS=[["Tümü",null],["Yükselişten düşüşe","var(--red)"],["Düşüşten yükselişe","var(--grn)"],["Trend yavaşladı","#8a6d00"],["Trend hızlandı","var(--blue)"],["Düşüş sertleşti","#7a1410"],["Düşüş yavaşladı","var(--grn)"]];
 const col=k=>(KINDS.find(x=>x[0]===k)||[,"var(--mut)"])[1];
-let D=null,filt="Tümü",cur=null;
+let D=null,filt="Tümü",cur=null,mode="n";
+try{if(localStorage.getItem("bistMode")==="r")mode="r"}catch(e){}
+const fitOf=s=>s[mode];
+const prices=s=>mode==="n"?s.p:s.p.map((v,i)=>v*D.d[s.o+i]);
 const fmtD=s=>{const[y,m,d]=s.split("-");return `${+d} ${["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][m-1]} ${y}`};
 const pct=v=>(v>0?"+":"")+v.toLocaleString("tr-TR",{maximumFractionDigits:0})+"%";
 
 function chips(){
-  const n=k=>k==="Tümü"?D.s.length:D.s.filter(s=>s.k===k).length;
+  const n=k=>k==="Tümü"?D.s.length:D.s.filter(s=>fitOf(s).k===k).length;
+  if(n(filt)===0)filt="Tümü";
   $("chips").innerHTML=KINDS.filter(([k])=>n(k)>0).map(([k])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===filt}">${k}<b>${n(k)}</b></button>`).join("");
 }
-function pool(){return D.s.filter(s=>s.t!=="XU100"&&(filt==="Tümü"||s.k===filt))}
+function pool(){return D.s.filter(s=>s.t!=="XU100"&&(filt==="Tümü"||fitOf(s).k===filt))}
 
 function show(t){
-  const s=D.s.find(x=>x.t===t);if(!s)return false;cur=s;
-  $("name").textContent=s.t==="XU100"?"BIST 100 endeksi":s.t;
+  const s0=D.s.find(x=>x.t===t);if(!s0)return false;cur=s0;const s=fitOf(s0),o=s0[mode==="n"?"r":"n"];
+  $("name").textContent=s0.t==="XU100"?"BIST 100 endeksi":s0.t;
   const k=$("kind");k.textContent=s.k;k.style.background=col(s.k);
   $("sd").textContent=fmtD(D.dates[s.tb]);
+  $("so").textContent=(mode==="n"?"Reel fiyatta: ":"Nominal fiyatta: ")+fmtD(D.dates[o.tb])+" · "+o.k.toLocaleLowerCase("tr-TR");
   $("s1").textContent=pct(s.a1);$("s1").style.color=s.a1<0?"var(--red)":"var(--grn)";
   $("s2").textContent=pct(s.a2);$("s2").style.color=s.a2<0?"var(--red)":"var(--grn)";
   $("sj").textContent=pct(s.j);
   $("sf").textContent=s.F.toLocaleString("tr-TR");
   $("li2").style.background=s.a2<0?"var(--red)":"var(--grn)";
-  $("q").value=s.t;
-  if(location.hash!=="#"+s.t)history.replaceState(null,"","#"+s.t);
+  $("q").value=s0.t;
+  $("lp").textContent=mode==="n"?"Haftalık kapanış (TL, log ölçek)":"Haftalık kapanış, reel (son haftanın TL'si, log ölçek)";
+  if(location.hash!=="#"+s0.t)history.replaceState(null,"","#"+s0.t);
   draw();return true;
 }
 
 function draw(){
   const svg=$("chart");if(!cur)return;
-  const W=svg.clientWidth,H=svg.clientHeight,L=52,R=12,T=12,B=28,s=cur,n=s.p.length;
-  const all=s.p.concat(s.f),lo=Math.log(Math.min(...all)),hi=Math.log(Math.max(...all));
+  const P=prices(cur),s=Object.assign({o:cur.o,p:P},fitOf(cur));
+  const W=svg.clientWidth,H=svg.clientHeight,L=52,R=12,T=12,B=28,n=P.length;
+  const all=P.concat(s.f),lo=Math.log(Math.min(...all)),hi=Math.log(Math.max(...all));
   const x=i=>L+(i/(n-1))*(W-L-R),y=v=>T+(1-(Math.log(v)-lo)/(hi-lo||1))*(H-T-B);
   const path=(a,i0,i1)=>a.slice(i0,i1).map((v,j)=>(j?"L":"M")+x(i0+j).toFixed(1)+" "+y(v).toFixed(1)).join("");
   const tb=s.tb-s.o,c2=s.a2<0?"var(--red)":"var(--grn)";
@@ -181,6 +196,11 @@ const ro=new ResizeObserver(draw);ro.observe($("chart"));
 function random(){const p=pool();if(!p.length)return;let s;do s=p[Math.floor(Math.random()*p.length)];while(p.length>1&&s===cur);show(s.t)}
 
 $("rnd").addEventListener("click",()=>D&&random());
+function setMode(m){mode=m;try{localStorage.setItem("bistMode",m)}catch(e){}
+  $("mn").setAttribute("aria-pressed",m==="n");$("mr").setAttribute("aria-pressed",m==="r");
+  if(D){chips();if(cur)show(cur.t)}}
+$("mn").addEventListener("click",()=>setMode("n"));$("mr").addEventListener("click",()=>setMode("r"));
+setMode(mode);
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;filt=b.dataset.k;chips();random()});
 $("q").addEventListener("change",e=>{const t=e.target.value.trim().toLocaleUpperCase("tr-TR").replace(/İ/g,"I");if(D&&!show(t))$("msg").textContent=t+" listede yok"});
 addEventListener("hashchange",()=>D&&show(decodeURIComponent(location.hash.slice(1))));
@@ -193,6 +213,8 @@ addEventListener("hashchange",()=>D&&show(decodeURIComponent(location.hash.slice
     D.s.sort((a,b)=>a.t.localeCompare(b.t));
     $("tick").innerHTML=D.s.map(s=>`<option value="${s.t}">`).join("");
     $("msg").textContent=`${D.s.length-1} hisse · ${fmtD(D.dates[0])} – ${fmtD(D.dates[D.dates.length-1])}`;
+    const mt=D.cpi.split("-");$("cpim").textContent=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"][mt[1]-1]+" "+mt[0];
+    $("rb").textContent=fmtD(D.dates[D.dates.length-1])+" haftasının";
     chips();
     const h=decodeURIComponent(location.hash.slice(1));
     if(!(h&&show(h)))random();
