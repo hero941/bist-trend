@@ -18,6 +18,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python scripts/build.py
+        env:
+          EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
+          EVDS_TUFE_SERIES: ${{ vars.EVDS_TUFE_SERIES }}
       - name: Değişiklik varsa commit et
         run: |
           git config user.name "github-actions[bot]"

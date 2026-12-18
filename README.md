@@ -16,3 +16,21 @@ Yerelde güncellemek için:
     python scripts/build.py
 
 Veri: Yahoo Finance; TÜFE: TÜİK (TCMB aracılığıyla). Eğitim amaçlıdır, yatırım tavsiyesi değildir.
+
+## TÜFE kaynağı ve EVDS anahtarı
+
+`scripts/build.py` yeni TÜFE aylarını sırayla şuralardan almayı dener:
+
+1. **TCMB EVDS** (`evds3.tcmb.gov.tr`), yalnızca `EVDS_API_KEY` tanımlıysa. Aylık yüzde
+   değişim `formulas=1` ile istenir. Örtüşen aylar mevcut dosyayla uyuşmazsa (yanlış seri)
+   EVDS verisi kullanılmaz.
+2. TCMB'nin enflasyon tablosu sayfası.
+3. İkisi de olmazsa `data/tufe_aylik.csv` olduğu gibi kullanılır.
+
+GitHub Actions için anahtar: Settings → Secrets and variables → Actions →
+**New repository secret**, ad `EVDS_API_KEY`. Anahtar koda ya da loglara yazılmaz.
+
+Seri kodu varsayılan olarak `TP.FG.J0`. EVDS'de TÜFE genel endeksinin kodu farklıysa
+aynı ekranın **Variables** sekmesinde `EVDS_TUFE_SERIES` değişkeni olarak verin.
+
+Yerelde: `EVDS_API_KEY` ortam değişkenini tanımlayıp `python scripts/build.py`.

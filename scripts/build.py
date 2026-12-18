@@ -2,13 +2,18 @@
 (TÜFE ile arındırılmış) log fiyatlara Perron Model C tipi tek kırılmalı trend
 oturtur ve data.json üretir.  Çalıştırma: python scripts/build.py"""
 import json
+import os
 from pathlib import Path
+from urllib.parse import quote
 import numpy as np
 import pandas as pd
 import yfinance as yf
 
 ROOT = Path(__file__).resolve().parent.parent
 CPI_CSV = ROOT / "data" / "tufe_aylik.csv"
+EVDS_BASE = "https://evds3.tcmb.gov.tr/igmevdsms-dis/"
+EVDS_HOST = "evds3.tcmb.gov.tr"
+EVDS_DEFAULT_SERIES = "TP.FG.J0"   # TÜFE genel endeksi; değişirse EVDS_TUFE_SERIES ile verin
 CPI_URL = ("https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB%20EN/Main%20Menu/"
            "Statistics/Inflation%20Data")
 TICKERS = """AEFES AGHOL AKBNK AKSA AKSEN ALARK ALFAS ALTNY ANSGR ARCLK ASELS ASTOR BERA BIMAS
@@ -39,9 +44,76 @@ def weekly_prices():
     return d.ffill(limit=5).groupby(pd.Grouper(freq="W-FRI")).tail(1)
 
 
+def evds_monthly_change(series, start):
+    """EVDS'den serinin aylık yüzde değişimini (formulas=1) çeker.
+    Anahtar yalnızca EVDS_API_KEY ortam değişkeninden okunur, yalnızca
+    evds3.tcmb.gov.tr'ye HTTP başlığında gönderilir ve hiçbir yere yazılmaz."""
+    import requests
+    from urllib.parse import urlsplit
+    q = (f"series={quote(series, safe='.')}&startDate={start}&endDate=01-01-2100"
+         f"&type=json&formulas=1&frequency=5")
+    url = EVDS_BASE + q
+    if urlsplit(url).hostname != EVDS_HOST:
+        return None
+    try:
+        r = requests.get(url, headers={"key": os.environ.get("EVDS_API_KEY", "")},
+                         timeout=30, allow_redirects=False)
+    except Exception as e:
+        print("EVDS isteği başarısız:", type(e).__name__)
+        return None
+    if r.status_code != 200:
+        print("EVDS yanıt kodu:", r.status_code)
+        return None
+    try:
+        items = r.json().get("items", [])
+    except ValueError:
+        print("EVDS yanıtı JSON değil")
+        return None
+    col = series.replace(".", "_")
+    rows = []
+    for it in items:
+        k = next((c for c in it if c.startswith(col)), None)
+        t, v = str(it.get("Tarih", "")), it.get(k) if k else None
+        if v in (None, "", "ND"):
+            continue
+        if len(t) == 7 and t[2] == "-":          # 11-2021
+            t = t[3:] + "-" + t[:2]
+        elif len(t) >= 7 and t[4] == "-":        # 2021-11
+            t = t[:7]
+        else:
+            continue
+        rows.append((t, float(str(v).replace(",", "."))))
+    return pd.DataFrame(rows, columns=["ay", "aylik_degisim_yuzde"]) if rows else None
+
+
+def merge_new(old, new, source):
+    new = new[new["ay"] > old["ay"].max()].dropna()
+    new = new[new["aylik_degisim_yuzde"].between(-10, 30)]   # makul olmayan değerleri alma
+    if len(new):
+        old = pd.concat([old, new]).sort_values("ay").reset_index(drop=True)
+        old.to_csv(CPI_CSV, index=False)
+        print(f"TÜFE eklendi ({source}):", ", ".join(new["ay"]))
+    else:
+        print(f"TÜFE güncel ({source}), son ay {old['ay'].max()}")
+    return old
+
+
 def update_cpi():
-    """TCMB'nin TÜİK TÜFE tablosundan yeni ayları ekler; olmazsa mevcut dosyayla devam."""
+    """Yeni TÜFE aylarını önce EVDS'den (anahtar varsa), sonra TCMB'nin tablosundan
+    ekler; ikisi de olmazsa mevcut dosyayla devam eder."""
     old = pd.read_csv(CPI_CSV, dtype={"ay": str})
+    if os.environ.get("EVDS_API_KEY"):
+        series = os.environ.get("EVDS_TUFE_SERIES") or EVDS_DEFAULT_SERIES
+        start = pd.Period(old["ay"].max(), "M") - 12
+        ev = evds_monthly_change(series, start.start_time.strftime("01-%m-%Y"))
+        if ev is not None and len(ev):
+            # örtüşen aylarda EVDS ile dosya uyuşmalı; uyuşmuyorsa seri yanlış demektir
+            both = old.merge(ev, on="ay", suffixes=("", "_e"))
+            if len(both) and (both["aylik_degisim_yuzde"] - both["aylik_degisim_yuzde_e"]).abs().max() < 0.05:
+                return merge_new(old, ev, f"EVDS {series}")
+            print(f"EVDS {series} mevcut dosyayla uyuşmadı; seri kodunu kontrol edin")
+        else:
+            print(f"EVDS'den {series} alınamadı; TCMB tablosu deneniyor")
     try:
         for tb in pd.read_html(CPI_URL):
             if tb.shape[1] >= 3 and tb.iloc[:, 0].astype(str).str.match(r"^\d{2}-\d{4}$").sum() > 12:
@@ -50,12 +122,7 @@ def update_cpi():
                 tb = tb[tb["ay"].astype(str).str.match(r"^\d{2}-\d{4}$")]
                 tb["ay"] = tb["ay"].str[3:] + "-" + tb["ay"].str[:2]
                 tb["aylik_degisim_yuzde"] = pd.to_numeric(tb["aylik_degisim_yuzde"], errors="coerce")
-                new = tb[tb["ay"] > old["ay"].max()].dropna()
-                if len(new):
-                    old = pd.concat([old, new]).sort_values("ay")
-                    old.to_csv(CPI_CSV, index=False)
-                    print("TÜFE eklendi:", ", ".join(new["ay"]))
-                break
+                return merge_new(old, tb, "TCMB tablosu")
     except Exception as e:  # ağ/site sorunu: mevcut dosya kullanılır
         print("TÜFE güncellenemedi, mevcut dosya kullanılıyor:", type(e).__name__)
     return old
