@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BIST 100 trend kırılmaları</title>
-<meta name="claude:search" content="BIST 100 hisselerinin son beş yıllık haftalık fiyatına tek kırılmalı trend oturtan etkileşimli grafik sayfası. Hisse seçilir ya da rastgele butonuna basılır, nominal ile enflasyondan arındırılmış reel fiyat arasında geçilir; grafik kırılma tarihini, önceki ve sonraki trend çizgisini gösterir. Altta Perron Model A, B ve C'yi karşılaştıran bir şema var. Perron tipi yapısal kırılma, teknik analiz ve hisse tarayıcısı benzeri bir araç.">
+<meta name="claude:search" content="BIST 100 hisselerinin son beş yıllık haftalık fiyatına tek kırılmalı trend oturtan etkileşimli grafik sayfası. Hisse seçilir ya da rastgele butonuna basılır, nominal ile enflasyondan arındırılmış reel fiyat arasında geçilir; altta haftalık getiriler ve GARCH koşullu volatilite bandı görünür; grafik kırılma tarihini, önceki ve sonraki trend çizgisini gösterir. Altta Perron Model A, B ve C'yi karşılaştıran bir şema var. Perron tipi yapısal kırılma, teknik analiz ve hisse tarayıcısı benzeri bir araç.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -61,7 +61,8 @@ h1{font-size:clamp(32px,5vw,50px)}
 .head h2{font-size:clamp(32px,4.5vw,46px)}
 .tag{font-weight:800;padding:3px 10px;border-radius:6px;color:#fff;font-size:14px}
 #chart{width:100%;height:clamp(300px,48vh,460px);display:block}
-#chart text{font:12px Figtree,sans-serif;fill:var(--mut)}
+#chart text,#vchart text{font:12px Figtree,sans-serif;fill:var(--mut)}
+#vchart{width:100%;height:clamp(150px,22vh,210px);display:block;margin-top:18px}
 .side{display:grid;gap:12px}
 .st{background:var(--panel);border-radius:12px;padding:14px 16px}
 .st span{display:block;font-size:13px;color:var(--mut)}
@@ -75,6 +76,8 @@ h1{font-size:clamp(32px,5vw,50px)}
 <div class="head"><h2 id="name">—</h2><span class="tag" id="kind"></span></div>
 <svg id="chart" role="img" aria-label="Fiyat ve kırıklı trend grafiği"></svg>
 <div class="leg"><span><i style="background:var(--mut)"></i><b id="lp" style="font-weight:400">Haftalık kapanış (TL, log ölçek)</b></span><span><i style="background:var(--blue)"></i>Kırılma öncesi trend</span><span><i id="li2" style="background:var(--red)"></i>Kırılma sonrası trend</span><span><i style="background:var(--amb)"></i>Kırılma haftası</span></div>
+<svg id="vchart" role="img" aria-label="Haftalık getiri ve koşullu volatilite grafiği"></svg>
+<div class="leg"><span><i style="background:var(--mut)"></i>Haftalık log getiri (%, nominal)</span><span><i style="background:var(--ink)"></i>±1 koşullu standart sapma (GARCH)</span><span><i style="background:var(--amb)"></i>Kırılma haftası</span></div>
 </div>
 <div class="side">
 <div class="st"><span>Kırılma tarihi</span><strong id="sd">—</strong><small id="so"></small></div>
@@ -82,6 +85,7 @@ h1{font-size:clamp(32px,5vw,50px)}
 <div class="st"><span>Sonraki trend (yıllık)</span><strong id="s2">—</strong></div>
 <div class="st"><span>Kırılmada düzey sıçraması</span><strong id="sj">—</strong></div>
 <div class="st"><span>Kırılma gücü (F, tek trende karşı)</span><strong id="sf">—</strong></div>
+<div class="st"><span>Kırılma haftasında volatilite (yıllık)</span><strong id="sv">—</strong><small id="svp"></small></div>
 </div>
 </section>
 
@@ -125,6 +129,9 @@ h1{font-size:clamp(32px,5vw,50px)}
 </figure>
 <p>Her hissenin haftalık kapanışının logaritmasına Perron'un Model C'si oturtuldu: y = a + b·t + c·DU + d·DT. DU kırılmadan sonra 1, DT kırılmadan sonra 1, 2, 3… diye artıyor. Kırılma haftası, serinin baştan ve sondan %15'i dışarıda bırakılarak, hata kareleri toplamını en küçük yapan hafta olarak seçildi.</p>
 <p>Yıllık trend, haftalık eğimin 52 haftaya bileşik çevrilmiş hâli. "Kırılma gücü" iki kukla eklendiğinde uyumun ne kadar arttığını ölçen F değeri; hatalar otokorelasyonlu olduğu için anlamlılık testi olarak değil, sıralama ölçüsü olarak okunmalı.</p>
+<h3 style="margin-top:22px">Volatilite</h3>
+<p>Alttaki panel, haftalık log getirileri ve onların koşullu standart sapmasını gösteriyor. Koşullu standart sapma, her hissenin 5 yıllık haftalık nominal getirisine uydurulan GARCH(1,1) modelinden (Student-t dağılımlı) geliyor; model yakınsamadığında yerine üstel ağırlıklı ortalama (EWMA) kullanılıyor. Bant genişliyorsa büyük hareketler arka arkaya geliyor demektir: volatilite kümeleniyor. Yan kutudaki yüzdelik, kırılma haftasındaki volatilitenin hissenin kendi 5 yıllık volatilitesi içinde nereye düştüğünü gösteriyor.</p>
+<p>Bütün hisselere bakıldığında kırılma haftaları volatilitenin yüksek olduğu dönemlere rastlantıdan daha sık denk geliyor; ortalamada volatilite kırılmadan iki hafta sonra hissenin medyanının yaklaşık %30 üzerine çıkıyor. Bunun bir kısmı yöntemden geliyor: tek haftalık büyük bir şok, Model C'nin düzey kuklası en çok o haftada uyum sağladığı için kırılma olarak seçilebiliyor.</p>
 <h3 style="margin-top:22px">Nominal ve reel fiyat</h3>
 <p>Nominal fiyat ekranda görülen TL fiyatıdır. Log ölçekte reel fiyat, nominal fiyattan TÜFE'nin çıkarılmasıyla elde edilir: ln(reel) = ln(nominal) − ln(TÜFE). Nominal trendin eğimi bu yüzden hissenin kendi performansıyla enflasyonu birlikte taşır; yıllık %40 nominal artış, enflasyon %60 iken satın alma gücü kaybıdır.</p>
 <p>Reel fiyatlar <span id="rb">son haftanın</span> TL'siyle gösteriliyor: son haftada iki seri çakışıyor, geriye gidildikçe reel fiyat nominalin üzerine çıkıyor. Enflasyon dönem boyunca sabit kalmadığı için, yani TÜFE'nin kendisi de kırıklı bir trend izlediği için, iki ölçüde bulunan kırılma tarihleri farklı olabiliyor. Nominal seride görülen bir kırılma, hissenin değil enflasyon rejiminin değişimini yansıtıyor olabilir.</p>
@@ -162,6 +169,10 @@ function show(t){
   $("s2").textContent=pct(s.a2);$("s2").style.color=s.a2<0?"var(--red)":"var(--grn)";
   $("sj").textContent=pct(s.j);
   $("sf").textContent=s.F.toLocaleString("tr-TR");
+  {const v=s0.v,n=v.length,iv=Math.min(Math.max(s.tb-s0.o-1,0),n-1),lo=Math.floor(.15*n),hi=Math.floor(.85*n);
+   const w=v.slice(lo,hi),q=w.filter(a=>a<v[iv]).length/w.length;
+   $("sv").textContent="%"+(v[iv]*Math.sqrt(52)).toLocaleString("tr-TR",{maximumFractionDigits:0});
+   $("svp").textContent="Hissenin 5 yıllık volatilitesinde "+Math.round(q*100)+". yüzdelik"+(s0.vm==="ewma"?" (EWMA)":"");}
   $("li2").style.background=s.a2<0?"var(--red)":"var(--grn)";
   $("q").value=s0.t;
   $("lp").textContent=mode==="n"?"Haftalık kapanış (TL, log ölçek)":"Haftalık kapanış, reel (son haftanın TL'si, log ölçek)";
@@ -190,8 +201,25 @@ function draw(){
   const lx=Math.min(x(tb)+6,W-R-110);
   g+=`<text x="${lx}" y="${T+14}" style="fill:var(--ink);font-weight:800">${fmtD(D.dates[s.tb])}</text>`;
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+  drawV();
 }
-const ro=new ResizeObserver(draw);ro.observe($("chart"));
+function drawV(){
+  const svg=$("vchart");if(!cur)return;
+  const p=cur.p,v=cur.v,n=p.length,W=svg.clientWidth,H=svg.clientHeight,L=52,R=12,T=8,B=24;
+  const r=p.slice(1).map((a,i)=>100*Math.log(a/p[i]));
+  let M=Math.max(...r.map(Math.abs),...v)*1.05||1;
+  const x=i=>L+(i/(n-1))*(W-L-R),y=a=>T+(1-(a+M)/(2*M))*(H-T-B);
+  const st=M>40?20:M>20?10:5,bw=Math.max(1,(W-L-R)/n*.7);let g="";
+  for(let a=-Math.floor(M/st)*st;a<=M;a+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)"/><text x="${L-6}" y="${y(a)+4}" text-anchor="end">${a}</text>`;
+  D.dates.forEach((d,i)=>{const j=i-cur.o;if(j>0&&j<n&&d.slice(5,7)==="01"&&D.dates[i-1].slice(5,7)!=="01")g+=`<text x="${x(j)}" y="${H-6}" text-anchor="middle">${d.slice(0,4)}</text>`});
+  const tb=fitOf(cur).tb-cur.o;
+  g+=`<line x1="${x(tb)}" x2="${x(tb)}" y1="${T}" y2="${H-B}" stroke="var(--amb)" stroke-width="3"/>`;
+  g+=r.map((a,i)=>`<line x1="${x(i+1).toFixed(1)}" x2="${x(i+1).toFixed(1)}" y1="${y(0).toFixed(1)}" y2="${y(a).toFixed(1)}" stroke="var(--mut)" stroke-width="${bw.toFixed(1)}"/>`).join("");
+  const env=sg=>v.map((a,i)=>(i?"L":"M")+x(i+1).toFixed(1)+" "+y(sg*a).toFixed(1)).join("");
+  g+=`<path d="${env(1)}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><path d="${env(-1)}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe($("chart"));ro.observe($("vchart"));
 
 function random(){const p=pool();if(!p.length)return;let s;do s=p[Math.floor(Math.random()*p.length)];while(p.length>1&&s===cur);show(s.t)}
 
