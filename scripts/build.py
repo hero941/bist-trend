@@ -184,23 +184,6 @@ def breakfit(prices, off):
                 k=classify(a1, a2))
 
 
-def weekly_vol(prices):
-    """Haftalık log getirilerin (%) GARCH(1,1), Student-t koşullu standart sapması.
-    Model yakınsamazsa ya da kalıcılık 1'e çok yakınsa EWMA (lambda=0.9) kullanılır."""
-    r = 100 * np.diff(np.log(prices))
-    try:
-        from arch import arch_model
-        m = arch_model(r, mean="Constant", vol="GARCH", p=1, q=1, dist="t").fit(disp="off")
-        if m.convergence_flag == 0 and m.params["alpha[1]"] + m.params["beta[1]"] < 0.999:
-            return [round(float(v), 2) for v in m.conditional_volatility], "garch"
-    except Exception:
-        pass
-    v = np.empty(len(r)); v[0] = r.var()
-    for t in range(1, len(r)):
-        v[t] = 0.9 * v[t - 1] + 0.1 * r[t - 1] ** 2
-    return [round(float(x), 2) for x in np.sqrt(v)], "ewma"
-
-
 def main():
     df = weekly_prices()
     cpi = update_cpi()
@@ -213,10 +196,9 @@ def main():
         off = len(df) - len(s)
         nom = s.values
         real = nom * defl[off:]
-        vol, vk = weekly_vol(nom)
         out.append(dict(t=col.replace(".IS", ""), o=off,
                         p=[round(float(v), 2) for v in nom],
-                        n=breakfit(nom, off), r=breakfit(real, off), v=vol, vm=vk))
+                        n=breakfit(nom, off), r=breakfit(real, off)))
     dates = [d.strftime("%Y-%m-%d") for d in df.index]
     payload = dict(dates=dates, d=[round(float(v), 5) for v in defl], cpi=cpi_last, s=out)
     (ROOT / "data.json").write_text(json.dumps(payload, separators=(",", ":")))
